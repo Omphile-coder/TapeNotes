@@ -45,7 +45,13 @@ export default function App() {
         sections={sections}
         keyExtractor={(note) => note.id}
         ListEmptyComponent={<Text style={styles.empty}>{search ? 'No matching notes' : 'No recordings yet. Tap New recording to begin.'}</Text>}
-        renderSectionHeader={({ section }) => <Text style={styles.day}>{section.day === new Date().toDateString() ? 'Today' : section.day}</Text>}
+        renderSectionHeader={({ section }) => {
+          const today = new Date();
+          const yesterday = new Date(today);
+          yesterday.setDate(today.getDate() - 1);
+          const label = section.day === today.toDateString() ? 'Today' : section.day === yesterday.toDateString() ? 'Yesterday' : section.day;
+          return <Text style={styles.day}>{label}</Text>;
+        }}
         renderItem={({ item }) => (
           <Pressable accessibilityRole="button" accessibilityLabel={`Open ${item.name}`} onPress={() => router.push({ pathname: '/note/[id]', params: { id: item.id } })} style={styles.note}>
             <Cassette color={['#C65B38', '#8B9874', '#DBA438'][notes.indexOf(item) % 3]} />
