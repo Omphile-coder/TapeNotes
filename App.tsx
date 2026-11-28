@@ -1,12 +1,14 @@
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Cassette from './src/components/Cassette';
 import JournalButton from './src/components/JournalButton';
 import { formatTime, loadNotes, type VoiceNote } from './src/notes';
 
 // The journal lists saved recordings and opens the recorder or player.
 export default function App() {
+  const insets = useSafeAreaInsets();
   const [notes, setNotes] = useState<VoiceNote[]>([]);
   const [search, setSearch] = useState('');
 
@@ -28,7 +30,7 @@ export default function App() {
   const sections = Array.from(groups, ([day, data]) => ({ day, data }));
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { paddingTop: insets.top + 14, paddingBottom: insets.bottom + 20 }]}>
       <View style={styles.header}>
         <Cassette />
         <Text style={styles.title}>Tape Notes</Text>
