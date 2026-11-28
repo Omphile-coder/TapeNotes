@@ -123,7 +123,7 @@ export default function App() {
   return (
     <View style={styles.screen}>
       <Text style={styles.title}>Tape Notes</Text>
-      <Button title="Help" onPress={() => Alert.alert('Tape Notes', 'Record, then open a note to play, rename or delete it. Notes stay on this device and work offline. For support, contact the person who provided the app.')} />
+      <Button title="Help" onPress={() => Alert.alert('Tape Notes', 'Record, then open a note to play, rename or delete it. Recordings and names stay on this device and work offline. For support, contact the person who provided the app.')} />
       <TextInput accessibilityLabel="Search notes by name" placeholder="Search by name" autoCapitalize="none" value={search} onChangeText={setSearch} style={styles.input} />
       {search.length > 0 && <Button title="Clear search" onPress={() => setSearch('')} />}
       <FlatList
