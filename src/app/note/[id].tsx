@@ -107,9 +107,9 @@ function NotePlayer({ note, name, editing, setName, setEditing, setNote }: Playe
       </Pressable>
       <Text style={styles.progress}>{formatTime(status.currentTime * 1000)} / {formatTime(status.duration * 1000)}</Text>
       <View style={styles.controls}>
-        <Text onPress={() => skip(-10)} accessibilityRole="button" style={styles.skip}>↶ 10</Text>
+        <Pressable onPress={() => skip(-10)} disabled={!status.isLoaded || status.currentTime <= 0} accessibilityRole="button" accessibilityLabel="Back 10 seconds" style={styles.skipButton}><Text style={styles.skip}>↶ 10</Text></Pressable>
         <JournalButton label={status.playing ? 'Pause' : 'Play'} onPress={togglePlayback} disabled={!status.isLoaded} />
-        <Text onPress={() => skip(10)} accessibilityRole="button" style={styles.skip}>10 ↷</Text>
+        <Pressable onPress={() => skip(10)} disabled={!status.isLoaded || status.currentTime >= status.duration} accessibilityRole="button" accessibilityLabel="Forward 10 seconds" style={styles.skipButton}><Text style={styles.skip}>10 ↷</Text></Pressable>
       </View>
       {editing ? (
         <View style={styles.edit}>
@@ -134,6 +134,7 @@ const styles = StyleSheet.create({
   progress: { alignSelf: 'stretch', textAlign: 'center', fontSize: 17, color: '#686B4E', marginBottom: 20 },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', alignSelf: 'stretch', marginBottom: 30 },
   skip: { fontSize: 20, color: '#292620' },
+  skipButton: { backgroundColor: '#DDDEC5', padding: 14, borderRadius: 16 },
   edit: { alignSelf: 'stretch' },
   input: { backgroundColor: '#FFF', padding: 14, borderRadius: 12, marginBottom: 10 },
   delete: { alignSelf: 'stretch', marginTop: 12 },
