@@ -69,7 +69,7 @@ export default function App() {
     try {
       const durationMillis = recording.durationMillis;
       await recorder.stop();
-      if (!recorder.uri) throw new Error('Missing audio file');
+      if (!recorder.uri || durationMillis <= 0) throw new Error('Missing audio file');
       const createdAt = new Date().toISOString();
       const note: VoiceNote = {
         id: `${Date.now()}-${Math.random()}`,
