@@ -89,7 +89,7 @@ export default function App() {
   // Give the selected note a new name.
   function renameNote() {
     const trimmed = name.trim();
-    if (!trimmed) {
+    if (!trimmed || trimmed.length > 80) {
       Alert.alert('Enter a name', 'A note needs a name.');
       return;
     }
