@@ -64,7 +64,7 @@ export default function App() {
 
   // Stop recording and keep its file location across app restarts.
   async function stopRecording() {
-    if (busy) return;
+    if (busy || !recording.isRecording) return;
     setBusy(true);
     try {
       const durationMillis = recording.durationMillis;
