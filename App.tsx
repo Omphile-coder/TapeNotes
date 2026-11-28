@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Cassette from './src/components/Cassette';
 import JournalButton from './src/components/JournalButton';
@@ -20,6 +20,12 @@ export default function App() {
   }, []));
 
   const visible = notes.filter((note) => note.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const groups = new Map<string, VoiceNote[]>();
+  for (const note of visible) {
+    const day = new Date(note.createdAt).toDateString();
+    groups.set(day, [...(groups.get(day) ?? []), note]);
+  }
+  const sections = Array.from(groups, ([day, data]) => ({ day, data }));
 
   return (
     <View style={styles.screen}>
@@ -33,10 +39,11 @@ export default function App() {
       </View>
       <TextInput accessibilityLabel="Search notes by name" placeholder="⌕  Search by name" placeholderTextColor="#756F62" autoCapitalize="none" value={search} onChangeText={setSearch} style={styles.input} />
       {search.length > 0 && <Text onPress={() => setSearch('')} accessibilityRole="button" style={styles.clear}>Clear search</Text>}
-      <FlatList
-        data={visible}
+      <SectionList
+        sections={sections}
         keyExtractor={(note) => note.id}
         ListEmptyComponent={<Text style={styles.empty}>{search ? 'No matching notes' : 'No recordings yet. Tap New recording to begin.'}</Text>}
+        renderSectionHeader={({ section }) => <Text style={styles.day}>{section.day === new Date().toDateString() ? 'Today' : section.day}</Text>}
         renderItem={({ item }) => (
           <Pressable accessibilityRole="button" accessibilityLabel={`Open ${item.name}`} onPress={() => router.push({ pathname: '/note/[id]', params: { id: item.id } })} style={styles.note}>
             <Cassette color={['#C65B38', '#8B9874', '#DBA438'][notes.indexOf(item) % 3]} />
@@ -62,6 +69,7 @@ const styles = StyleSheet.create({
   input: { backgroundColor: '#E9DFCD', borderRadius: 14, padding: 16, marginVertical: 10, fontSize: 16 },
   clear: { color: '#A8492D', marginBottom: 8, alignSelf: 'flex-end' },
   empty: { textAlign: 'center', marginTop: 30, color: '#666' },
+  day: { alignSelf: 'flex-start', backgroundColor: '#F0D5AF', color: '#292620', paddingHorizontal: 12, paddingVertical: 5, fontSize: 18, fontWeight: '700', marginVertical: 12 },
   note: { backgroundColor: '#FFF9EF', borderColor: '#E8D8C2', borderWidth: 1, borderRadius: 14, padding: 14, marginBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
   noteDetails: { flex: 1 },
   noteTitle: { fontSize: 17, fontWeight: '700', color: '#292620' },
