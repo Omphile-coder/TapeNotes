@@ -129,7 +129,7 @@ export default function App() {
       <FlatList
         data={visible}
         keyExtractor={(note) => note.id}
-        ListEmptyComponent={<Text style={styles.empty}>{search ? 'No matching notes' : 'No recordings yet'}</Text>}
+        ListEmptyComponent={<Text style={styles.empty}>{search ? 'No matching notes' : 'No recordings yet. Tap New recording to begin.'}</Text>}
         renderItem={({ item }) => (
           <View style={styles.note}>
             <Text style={styles.noteTitle}>{item.name}</Text>
