@@ -5,12 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import Cassette from '../components/Cassette';
 import JournalButton from '../components/JournalButton';
+import SoundLevels from '../components/SoundLevels';
 import { formatTime, loadNotes, saveNotes, type VoiceNote } from '../notes';
 
 // The recording screen keeps the live recorder separate from the note list.
 export default function RecordScreen() {
   const insets = useSafeAreaInsets();
-  const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, directory: 'document' });
+  const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, directory: 'document', isMeteringEnabled: true });
   const status = useAudioRecorderState(recorder);
   const [busy, setBusy] = useState(false);
 
@@ -86,7 +87,10 @@ export default function RecordScreen() {
       <Text style={styles.heading}>Recording</Text>
       <Text style={styles.live}>{status.isRecording ? '● Live' : 'Ready to record'}</Text>
       <Text style={styles.timer}>{formatTime(status.durationMillis)}</Text>
-      <View style={styles.cassette}><Cassette large /></View>
+      <View style={styles.cassette}>
+        <Cassette large />
+        <SoundLevels metering={status.metering} />
+      </View>
       <View style={styles.actions}>
         <JournalButton label={status.isRecording ? 'Stop and save' : 'Start recording'} onPress={status.isRecording ? stop : start} disabled={busy} />
       </View>
@@ -100,6 +104,6 @@ const styles = StyleSheet.create({
   heading: { fontSize: 28, fontWeight: '700', color: '#292620' },
   live: { marginTop: 50, backgroundColor: '#E3E1CA', padding: 12, borderRadius: 20, color: '#686B4E' },
   timer: { marginTop: 25, fontSize: 72, fontWeight: '900', color: '#B94D2C' },
-  cassette: { flex: 1, justifyContent: 'center' },
+  cassette: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 26 },
   actions: { alignSelf: 'stretch', marginBottom: 35 },
 });
