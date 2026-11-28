@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, BackHandler, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import Cassette from '../components/Cassette';
@@ -81,6 +81,7 @@ export default function RecordScreen() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 14, paddingBottom: insets.bottom + 20 }]}>
+      <Stack.Screen options={{ gestureEnabled: false }} />
       <Text onPress={goBack} accessibilityRole="button" style={styles.back}>‹</Text>
       <Text style={styles.heading}>Recording</Text>
       <Text style={styles.live}>{status.isRecording ? '● Live' : 'Ready to record'}</Text>
