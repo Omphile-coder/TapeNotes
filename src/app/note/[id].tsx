@@ -115,9 +115,10 @@ function NotePlayer({ note, name, editing, setName, setEditing, setNote }: Playe
         <View style={styles.edit}>
           <TextInput accessibilityLabel="New recording name" maxLength={80} value={name} onChangeText={setName} style={styles.input} />
           <JournalButton label="Save name" onPress={rename} />
+          <JournalButton label="Cancel" tone="sage" onPress={() => { setName(note.name); setEditing(false); }} />
         </View>
-      ) : <JournalButton label="Rename" onPress={() => setEditing(true)} />}
-      <View style={styles.delete}><JournalButton label="Delete" onPress={confirmDelete} /></View>
+      ) : <JournalButton label="Rename" tone="sage" onPress={() => setEditing(true)} />}
+      <View style={styles.delete}><JournalButton label="Delete" tone="soft" onPress={confirmDelete} /></View>
     </View>
   );
 }
