@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import Cassette from '../components/Cassette';
 import JournalButton from '../components/JournalButton';
@@ -8,6 +9,7 @@ import { formatTime, loadNotes, saveNotes, type VoiceNote } from '../notes';
 
 // The recording screen keeps the live recorder separate from the note list.
 export default function RecordScreen() {
+  const insets = useSafeAreaInsets();
   const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, directory: 'document' });
   const status = useAudioRecorderState(recorder);
   const [busy, setBusy] = useState(false);
@@ -57,7 +59,7 @@ export default function RecordScreen() {
   }
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { paddingTop: insets.top + 14, paddingBottom: insets.bottom + 20 }]}>
       <Text onPress={() => router.back()} accessibilityRole="button" style={styles.back}>‹</Text>
       <Text style={styles.heading}>Recording</Text>
       <Text style={styles.live}>{status.isRecording ? '● Live' : 'Ready to record'}</Text>
