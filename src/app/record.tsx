@@ -1,0 +1,81 @@
+import { useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
+import Cassette from '../components/Cassette';
+import JournalButton from '../components/JournalButton';
+import { formatTime, loadNotes, saveNotes, type VoiceNote } from '../notes';
+
+// The recording screen keeps the live recorder separate from the note list.
+export default function RecordScreen() {
+  const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, directory: 'document' });
+  const status = useAudioRecorderState(recorder);
+  const [busy, setBusy] = useState(false);
+
+  // Start recording after the device grants microphone access.
+  async function start() {
+    if (busy || status.isRecording) return;
+    setBusy(true);
+    try {
+      const permission = await AudioModule.requestRecordingPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('Microphone needed', 'Allow microphone access in device settings.');
+        return;
+      }
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await recorder.prepareToRecordAsync();
+      recorder.record();
+    } catch {
+      Alert.alert('Recording failed', 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Stop and store the new recording before opening its player.
+  async function stop() {
+    if (busy || !status.isRecording) return;
+    setBusy(true);
+    try {
+      const durationMillis = status.durationMillis;
+      await recorder.stop();
+      if (!recorder.uri || durationMillis <= 0) throw new Error('Empty recording');
+      const createdAt = new Date().toISOString();
+      const note: VoiceNote = {
+        id: `${Date.now()}-${Math.random()}`,
+        name: `Voice note ${new Date(createdAt).toLocaleString()}`,
+        uri: recorder.uri, createdAt, durationMillis,
+      };
+      saveNotes([note, ...loadNotes()]);
+      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+      router.replace({ pathname: '/note/[id]', params: { id: note.id } });
+    } catch {
+      Alert.alert('Could not save recording', 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View style={styles.screen}>
+      <Text onPress={() => router.back()} accessibilityRole="button" style={styles.back}>‹</Text>
+      <Text style={styles.heading}>Recording</Text>
+      <Text style={styles.live}>{status.isRecording ? '● Live' : 'Ready to record'}</Text>
+      <Text style={styles.timer}>{formatTime(status.durationMillis)}</Text>
+      <View style={styles.cassette}><Cassette large /></View>
+      <View style={styles.actions}>
+        <JournalButton label={status.isRecording ? 'Stop and save' : 'Start recording'} onPress={status.isRecording ? stop : start} disabled={busy} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, padding: 24, paddingTop: 58, backgroundColor: '#FAF1E4', alignItems: 'center' },
+  back: { alignSelf: 'flex-start', fontSize: 38, color: '#333', lineHeight: 42 },
+  heading: { fontSize: 28, fontWeight: '700', color: '#292620' },
+  live: { marginTop: 50, backgroundColor: '#E3E1CA', padding: 12, borderRadius: 20, color: '#686B4E' },
+  timer: { marginTop: 25, fontSize: 72, fontWeight: '900', color: '#B94D2C' },
+  cassette: { flex: 1, justifyContent: 'center' },
+  actions: { alignSelf: 'stretch', marginBottom: 35 },
+});
