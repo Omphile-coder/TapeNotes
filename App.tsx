@@ -43,7 +43,7 @@ export default function App() {
 
   // Request microphone access and start a new audio file.
   async function startRecording() {
-    if (busy) return;
+    if (busy || recording.isRecording) return;
     setBusy(true);
     try {
       const permission = await AudioModule.requestRecordingPermissionsAsync();
