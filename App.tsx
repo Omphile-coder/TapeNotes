@@ -124,7 +124,7 @@ export default function App() {
     <View style={styles.screen}>
       <Text style={styles.title}>Tape Notes</Text>
       <Button title="Help" onPress={() => Alert.alert('Tape Notes', 'Record, then open a note to play, rename or delete it. Notes stay on this device and work offline. For support, contact the person who provided the app.')} />
-      <TextInput accessibilityLabel="Search notes by name" placeholder="Search by name" value={search} onChangeText={setSearch} style={styles.input} />
+      <TextInput accessibilityLabel="Search notes by name" placeholder="Search by name" autoCapitalize="none" value={search} onChangeText={setSearch} style={styles.input} />
       <FlatList
         data={visible}
         keyExtractor={(note) => note.id}
