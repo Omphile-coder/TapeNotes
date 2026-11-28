@@ -4,6 +4,7 @@ import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioPlayer, useAu
 import { File } from 'expo-file-system';
 import Storage from 'expo-sqlite/kv-store';
 import Cassette from './src/components/Cassette';
+import JournalButton from './src/components/JournalButton';
 
 // Each note stores where its audio lives and the details shown in the list.
 type VoiceNote = { id: string; name: string; uri: string; createdAt: string; durationMillis: number };
@@ -139,7 +140,7 @@ export default function App() {
                 <Text style={styles.noteTitle}>{item.name}</Text>
                 <Text accessibilityLabel={`Recorded ${new Date(item.createdAt).toLocaleString()}, duration ${formatTime(item.durationMillis)}`}>{formatTime(item.durationMillis)} · {new Date(item.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</Text>
               </View>
-              <Button title="Play" accessibilityLabel={`Open ${item.name}`} onPress={() => { setSelectedId(item.id); setEditing(false); }} />
+              <JournalButton label="Play" compact onPress={() => { setSelectedId(item.id); setEditing(false); }} />
             </View>
           </View>
         )}
@@ -160,7 +161,7 @@ export default function App() {
         </View>
       )}
       {recording.isRecording && <Text style={styles.timer} accessibilityLabel={`Recording time ${formatTime(recording.durationMillis)}`}>{formatTime(recording.durationMillis)}</Text>}
-      <Button title={recording.isRecording ? 'Stop and save' : 'New recording'} onPress={recording.isRecording ? stopRecording : startRecording} disabled={busy} />
+      <JournalButton label={recording.isRecording ? 'Stop and save' : 'New recording'} onPress={recording.isRecording ? stopRecording : startRecording} disabled={busy} />
     </View>
   );
 }
