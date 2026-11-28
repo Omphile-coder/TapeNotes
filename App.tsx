@@ -90,7 +90,7 @@ export default function App() {
   function renameNote() {
     const trimmed = name.trim();
     if (!trimmed || trimmed.length > 80) {
-      Alert.alert('Enter a name', 'A note needs a name.');
+      Alert.alert('Enter a name', 'Use a name between 1 and 80 characters.');
       return;
     }
     try {
