@@ -153,7 +153,7 @@ export default function App() {
           <Button title="Delete" color="#B64F2E" onPress={() => confirmDelete(selected)} />
         </View>
       )}
-      {recording.isRecording && <Text style={styles.timer}>{formatTime(recording.durationMillis)}</Text>}
+      {recording.isRecording && <Text style={styles.timer} accessibilityLabel={`Recording time ${formatTime(recording.durationMillis)}`}>{formatTime(recording.durationMillis)}</Text>}
       <Button title={recording.isRecording ? 'Stop and save' : 'New recording'} onPress={recording.isRecording ? stopRecording : startRecording} disabled={busy} />
     </View>
   );
