@@ -143,7 +143,7 @@ export default function App() {
           <RecordingPlayer key={selected.id} uri={selected.uri} />
           {editing ? (
             <View>
-              <TextInput accessibilityLabel="New recording name" value={name} onChangeText={setName} style={styles.input} />
+              <TextInput accessibilityLabel="New recording name" maxLength={80} value={name} onChangeText={setName} style={styles.input} />
               <Button title="Save name" onPress={renameNote} />
               <Button title="Cancel" onPress={() => setEditing(false)} />
             </View>
