@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { File } from 'expo-file-system';
 import Cassette from '../../components/Cassette';
@@ -32,6 +33,7 @@ type PlayerProps = {
 
 // A separate component keeps the audio hook attached to the selected file.
 function NotePlayer({ note, name, editing, setName, setEditing, setNote }: PlayerProps) {
+  const insets = useSafeAreaInsets();
   const player = useAudioPlayer(note.uri);
   const status = useAudioPlayerStatus(player);
   const [trackWidth, setTrackWidth] = useState(1);
@@ -85,7 +87,7 @@ function NotePlayer({ note, name, editing, setName, setEditing, setNote }: Playe
   }
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { paddingTop: insets.top + 14, paddingBottom: insets.bottom + 20 }]}>
       <Text onPress={() => router.back()} accessibilityRole="button" style={styles.back}>‹</Text>
       <Text style={styles.heading}>{note.name}</Text>
       <Text style={styles.date}>{new Date(note.createdAt).toLocaleString()}</Text>
