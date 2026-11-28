@@ -181,6 +181,7 @@ function RecordingPlayer({ uri }: { uri: string }) {
 
   return (
     <View>
+      {!status.isLoaded && <Text>Loading recording…</Text>}
       <Text>{formatTime(status.currentTime * 1000)} / {formatTime(status.duration * 1000)}</Text>
       <Button title={status.playing ? 'Pause' : 'Play'} onPress={togglePlayback} disabled={!status.isLoaded} />
       <Button title="Back 10 seconds" onPress={() => skip(-10)} disabled={!status.isLoaded || status.currentTime <= 0} />
