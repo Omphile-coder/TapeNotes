@@ -14,6 +14,7 @@ export default function RecordScreen() {
   const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, directory: 'document', isMeteringEnabled: true });
   const status = useAudioRecorderState(recorder);
   const [busy, setBusy] = useState(false);
+  const [paused, setPaused] = useState(false);
 
   // Start recording after the device grants microphone access.
   async function start() {
@@ -37,11 +38,12 @@ export default function RecordScreen() {
 
   // Stop and store the new recording before opening its player.
   async function stop() {
-    if (busy || !status.isRecording) return;
+    if (busy || (!status.isRecording && !paused)) return;
     setBusy(true);
     try {
       const durationMillis = status.durationMillis;
       await recorder.stop();
+      setPaused(false);
       if (!recorder.uri || durationMillis <= 0) throw new Error('Empty recording');
       const createdAt = new Date().toISOString();
       const note: VoiceNote = {
@@ -59,9 +61,20 @@ export default function RecordScreen() {
     }
   }
 
+  // Pause or continue the current recording without making a new file.
+  function togglePause() {
+    if (paused) {
+      recorder.record();
+      setPaused(false);
+    } else if (status.isRecording) {
+      recorder.pause();
+      setPaused(true);
+    }
+  }
+
   // Keep an active recording from being lost through the back button.
   function goBack() {
-    if (!status.isRecording) {
+    if (!status.isRecording && !paused) {
       router.back();
       return;
     }
@@ -85,14 +98,15 @@ export default function RecordScreen() {
       <Stack.Screen options={{ gestureEnabled: false }} />
       <Text onPress={goBack} accessibilityRole="button" style={styles.back}>‹</Text>
       <Text style={styles.heading}>Recording</Text>
-      <Text style={styles.live}>{status.isRecording ? '● Live' : 'Ready to record'}</Text>
+      <Text style={styles.live}>{paused ? 'Paused' : status.isRecording ? '● Live' : 'Ready to record'}</Text>
       <Text style={styles.timer}>{formatTime(status.durationMillis)}</Text>
       <View style={styles.cassette}>
         <Cassette large />
         <SoundLevels metering={status.metering} />
       </View>
       <View style={styles.actions}>
-        <JournalButton label={status.isRecording ? 'Stop and save' : 'Start recording'} onPress={status.isRecording ? stop : start} disabled={busy} />
+        {(status.isRecording || paused) && <JournalButton label={paused ? 'Resume' : 'Pause'} tone="sage" onPress={togglePause} disabled={busy} />}
+        <JournalButton label={status.isRecording || paused ? 'Stop and save' : 'Start recording'} onPress={status.isRecording || paused ? stop : start} disabled={busy} />
       </View>
     </View>
   );
@@ -105,5 +119,5 @@ const styles = StyleSheet.create({
   live: { marginTop: 50, backgroundColor: '#E3E1CA', padding: 12, borderRadius: 20, color: '#686B4E' },
   timer: { marginTop: 25, fontSize: 72, fontWeight: '900', color: '#B94D2C' },
   cassette: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 26 },
-  actions: { alignSelf: 'stretch', marginBottom: 35 },
+  actions: { alignSelf: 'stretch', marginBottom: 35, gap: 12 },
 });
