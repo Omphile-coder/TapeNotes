@@ -1,20 +1,201 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Button, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
+import { File } from 'expo-file-system';
+import Storage from 'expo-sqlite/kv-store';
 
+// Each note stores where its audio lives and the details shown in the list.
+type VoiceNote = { id: string; name: string; uri: string; createdAt: string; durationMillis: number };
+const STORAGE_KEY = 'voice-notes';
+
+// Read saved notes once when React creates the screen.
+function loadNotes(): VoiceNote[] {
+  try {
+    const saved = Storage.getItemSync(STORAGE_KEY);
+    return saved ? JSON.parse(saved) as VoiceNote[] : [];
+  } catch {
+    return [];
+  }
+}
+
+// Show a duration as minutes and seconds.
+function formatTime(milliseconds: number) {
+  const seconds = Math.floor(milliseconds / 1000);
+  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+// The main screen manages recording and the list of saved voice notes.
 export default function App() {
+  const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, directory: 'document' });
+  const recording = useAudioRecorderState(recorder);
+  const [notes, setNotes] = useState<VoiceNote[]>(loadNotes);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [name, setName] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  // Save changes before updating the screen.
+  function saveNotes(updated: VoiceNote[]) {
+    Storage.setItemSync(STORAGE_KEY, JSON.stringify(updated));
+    setNotes(updated);
+  }
+
+  // Request microphone access and start a new audio file.
+  async function startRecording() {
+    if (busy || recording.isRecording) return;
+    setBusy(true);
+    try {
+      const permission = await AudioModule.requestRecordingPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('Microphone needed', 'Allow microphone access in device settings.');
+        return;
+      }
+      setSelectedId(null);
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await recorder.prepareToRecordAsync();
+      recorder.record();
+    } catch {
+      Alert.alert('Recording failed', 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Stop recording and keep its file location across app restarts.
+  async function stopRecording() {
+    if (busy || !recording.isRecording) return;
+    setBusy(true);
+    try {
+      const durationMillis = recording.durationMillis;
+      await recorder.stop();
+      if (!recorder.uri || durationMillis <= 0) throw new Error('Missing audio file');
+      const createdAt = new Date().toISOString();
+      const note: VoiceNote = {
+        id: `${Date.now()}-${Math.random()}`,
+        name: `Voice note ${new Date(createdAt).toLocaleString()}`,
+        uri: recorder.uri, createdAt, durationMillis,
+      };
+      saveNotes([note, ...notes]);
+      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+      setSelectedId(note.id);
+    } catch {
+      Alert.alert('Could not save recording', 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Give the selected note a new name.
+  function renameNote() {
+    const trimmed = name.trim();
+    if (!trimmed || trimmed.length > 80) {
+      Alert.alert('Enter a name', 'Use a name between 1 and 80 characters.');
+      return;
+    }
+    try {
+      saveNotes(notes.map((note) => note.id === selectedId ? { ...note, name: trimmed } : note));
+      setEditing(false);
+    } catch {
+      Alert.alert('Could not rename note', 'Please try again.');
+    }
+  }
+
+  // Confirm deletion before removing both the list entry and audio file.
+  function confirmDelete(note: VoiceNote) {
+    Alert.alert('Delete recording?', `Delete "${note.name}" permanently?`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => {
+        try {
+          saveNotes(notes.filter((item) => item.id !== note.id));
+          setSelectedId(null);
+          new File(note.uri).delete();
+        } catch {
+          Alert.alert('Could not delete recording', 'Please try again.');
+        }
+      } },
+    ]);
+  }
+
+  const selected = notes.find((note) => note.id === selectedId);
+  const visible = notes.filter((note) => note.name.toLowerCase().includes(search.trim().toLowerCase()));
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
+    <View style={styles.screen}>
+      <Text style={styles.title}>Tape Notes</Text>
+      <Button title="Help" onPress={() => Alert.alert('Tape Notes', 'Record, then open a note to play, rename or delete it. Recordings and names stay on this device and work offline. For support, contact the person who provided the app.')} />
+      <TextInput accessibilityLabel="Search notes by name" placeholder="Search by name" autoCapitalize="none" value={search} onChangeText={setSearch} style={styles.input} />
+      {search.length > 0 && <Button title="Clear search" onPress={() => setSearch('')} />}
+      <FlatList
+        data={visible}
+        keyExtractor={(note) => note.id}
+        ListEmptyComponent={<Text style={styles.empty}>{search ? 'No matching notes' : 'No recordings yet. Tap New recording to begin.'}</Text>}
+        renderItem={({ item }) => (
+          <View style={styles.note}>
+            <Text style={styles.noteTitle}>{item.name}</Text>
+            <Text accessibilityLabel={`Recorded ${new Date(item.createdAt).toLocaleString()}, duration ${formatTime(item.durationMillis)}`}>{new Date(item.createdAt).toLocaleString()} · {formatTime(item.durationMillis)}</Text>
+            <Button title="Open recording" accessibilityLabel={`Open ${item.name}`} onPress={() => { setSelectedId(item.id); setEditing(false); }} />
+          </View>
+        )}
+      />
+      {selected && !recording.isRecording && (
+        <View style={styles.note}>
+          <Text style={styles.noteTitle}>{selected.name}</Text>
+          <RecordingPlayer key={selected.id} uri={selected.uri} />
+          <Button title="Close recording" onPress={() => { setSelectedId(null); setEditing(false); }} />
+          {editing ? (
+            <View>
+              <TextInput accessibilityLabel="New recording name" maxLength={80} value={name} onChangeText={setName} onSubmitEditing={renameNote} returnKeyType="done" style={styles.input} />
+              <Button title="Save name" onPress={renameNote} />
+              <Button title="Cancel" onPress={() => setEditing(false)} />
+            </View>
+          ) : <Button title="Rename" onPress={() => { setName(selected.name); setEditing(true); }} />}
+          <Button title="Delete" color="#B64F2E" onPress={() => confirmDelete(selected)} />
+        </View>
+      )}
+      {recording.isRecording && <Text style={styles.timer} accessibilityLabel={`Recording time ${formatTime(recording.durationMillis)}`}>{formatTime(recording.durationMillis)}</Text>}
+      <Button title={recording.isRecording ? 'Stop and save' : 'New recording'} onPress={recording.isRecording ? stopRecording : startRecording} disabled={busy} />
+    </View>
+  );
+}
+
+// This component plays one selected recording and shows its progress.
+function RecordingPlayer({ uri }: { uri: string }) {
+  const player = useAudioPlayer(uri);
+  const status = useAudioPlayerStatus(player);
+
+  // Play from the current position or pause.
+  async function togglePlayback() {
+    if (status.playing) {
+      player.pause();
+      return;
+    }
+    if (status.duration > 0 && status.currentTime >= status.duration) await player.seekTo(0);
+    player.play();
+  }
+
+  // Seek ten seconds without passing the start or end.
+  async function skip(seconds: number) {
+    await player.seekTo(Math.max(0, Math.min(status.duration, status.currentTime + seconds)));
+  }
+
+  return (
+    <View>
+      {!status.isLoaded && <Text>Loading recording…</Text>}
+      <Text accessibilityLabel={`Playback ${formatTime(status.currentTime * 1000)} of ${formatTime(status.duration * 1000)}`}>{formatTime(status.currentTime * 1000)} / {formatTime(status.duration * 1000)}</Text>
+      <Button title={status.playing ? 'Pause' : 'Play'} onPress={togglePlayback} disabled={!status.isLoaded} />
+      <Button title="Back 10 seconds" onPress={() => skip(-10)} disabled={!status.isLoaded || status.currentTime <= 0} />
+      <Button title="Forward 10 seconds" onPress={() => skip(10)} disabled={!status.isLoaded || status.currentTime >= status.duration} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  screen: { flex: 1, padding: 20, paddingTop: 55, paddingBottom: 35, backgroundColor: '#FAF3E8' },
+  title: { fontSize: 28, fontWeight: '700', color: '#B64F2E', marginBottom: 10 },
+  input: { backgroundColor: '#FFF', borderRadius: 8, padding: 12, marginVertical: 10, fontSize: 16 },
+  empty: { textAlign: 'center', marginTop: 30, color: '#666' },
+  note: { backgroundColor: '#FFF', borderRadius: 8, padding: 14, marginBottom: 10 },
+  noteTitle: { fontSize: 18, fontWeight: '600', marginBottom: 4 },
+  timer: { fontSize: 36, textAlign: 'center', color: '#B64F2E', fontWeight: '700' },
 });
