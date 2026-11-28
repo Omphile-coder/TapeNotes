@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { File } from 'expo-file-system';
@@ -34,6 +34,7 @@ type PlayerProps = {
 function NotePlayer({ note, name, editing, setName, setEditing, setNote }: PlayerProps) {
   const player = useAudioPlayer(note.uri);
   const status = useAudioPlayerStatus(player);
+  const [trackWidth, setTrackWidth] = useState(1);
 
   // Pause, resume, or replay from the beginning.
   async function togglePlayback() {
@@ -89,6 +90,19 @@ function NotePlayer({ note, name, editing, setName, setEditing, setNote }: Playe
       <Text style={styles.heading}>{note.name}</Text>
       <Text style={styles.date}>{new Date(note.createdAt).toLocaleString()}</Text>
       <View style={styles.cassette}><Cassette large /></View>
+      <Pressable
+        accessibilityRole="adjustable"
+        accessibilityLabel="Playback position"
+        onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)}
+        onPress={(event) => {
+          if (status.isLoaded && status.duration > 0) {
+            player.seekTo((event.nativeEvent.locationX / trackWidth) * status.duration);
+          }
+        }}
+        style={styles.track}
+      >
+        <View style={[styles.trackFill, { width: `${status.duration > 0 ? Math.min(100, status.currentTime / status.duration * 100) : 0}%` }]} />
+      </Pressable>
       <Text style={styles.progress}>{formatTime(status.currentTime * 1000)} / {formatTime(status.duration * 1000)}</Text>
       <View style={styles.controls}>
         <Text onPress={() => skip(-10)} accessibilityRole="button" style={styles.skip}>↶ 10</Text>
@@ -112,6 +126,8 @@ const styles = StyleSheet.create({
   heading: { marginTop: 12, fontSize: 30, fontWeight: '800', textAlign: 'center', color: '#292620' },
   date: { marginTop: 6, fontSize: 16, color: '#756F62' },
   cassette: { flex: 1, justifyContent: 'center' },
+  track: { alignSelf: 'stretch', height: 9, borderRadius: 5, backgroundColor: '#D8D0B8' },
+  trackFill: { height: 9, borderRadius: 5, backgroundColor: '#B94D2C' },
   progress: { alignSelf: 'stretch', textAlign: 'center', fontSize: 17, color: '#686B4E', marginBottom: 20 },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', alignSelf: 'stretch', marginBottom: 30 },
   skip: { fontSize: 20, color: '#292620' },
