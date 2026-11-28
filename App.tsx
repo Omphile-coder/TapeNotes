@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Button, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { File } from 'expo-file-system';
 import Storage from 'expo-sqlite/kv-store';
@@ -124,9 +124,15 @@ export default function App() {
 
   return (
     <View style={styles.screen}>
-      <Text style={styles.title}>Tape Notes</Text>
-      <Button title="Help" onPress={() => Alert.alert('Tape Notes', 'Record, then open a note to play, rename or delete it. Recordings and names stay on this device and work offline. For support, contact the person who provided the app.')} />
-      <TextInput accessibilityLabel="Search notes by name" placeholder="Search by name" autoCapitalize="none" value={search} onChangeText={setSearch} style={styles.input} />
+      <View style={styles.header}>
+        <Cassette />
+        <Text style={styles.title}>Tape Notes</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Help" style={styles.help} onPress={() => Alert.alert('Tape Notes', 'Record, then open a note to play, rename or delete it. Recordings and names stay on this device and work offline. For support, contact the person who provided the app.')}>
+          <Text style={styles.helpText}>?</Text>
+          <Text>Help</Text>
+        </Pressable>
+      </View>
+      <TextInput accessibilityLabel="Search notes by name" placeholder="⌕  Search by name" placeholderTextColor="#756F62" autoCapitalize="none" value={search} onChangeText={setSearch} style={styles.input} />
       {search.length > 0 && <Button title="Clear search" onPress={() => setSearch('')} />}
       <FlatList
         data={visible}
@@ -198,11 +204,14 @@ function RecordingPlayer({ uri }: { uri: string }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, padding: 20, paddingTop: 55, paddingBottom: 35, backgroundColor: '#FAF3E8' },
-  title: { fontSize: 28, fontWeight: '700', color: '#B64F2E', marginBottom: 10 },
-  input: { backgroundColor: '#FFF', borderRadius: 8, padding: 12, marginVertical: 10, fontSize: 16 },
+  screen: { flex: 1, padding: 20, paddingTop: 55, paddingBottom: 35, backgroundColor: '#FAF1E4' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 22 },
+  title: { flex: 1, fontSize: 28, fontWeight: '900', color: '#A8492D' },
+  help: { alignItems: 'center', backgroundColor: '#DFDFC9', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 },
+  helpText: { fontSize: 25, fontWeight: '700' },
+  input: { backgroundColor: '#E9DFCD', borderRadius: 14, padding: 16, marginVertical: 10, fontSize: 16 },
   empty: { textAlign: 'center', marginTop: 30, color: '#666' },
-  note: { backgroundColor: '#FFF', borderRadius: 8, padding: 14, marginBottom: 10 },
+  note: { backgroundColor: '#FFF9EF', borderColor: '#E8D8C2', borderWidth: 1, borderRadius: 14, padding: 14, marginBottom: 10 },
   noteRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   noteDetails: { flex: 1 },
   noteTitle: { fontSize: 18, fontWeight: '600', marginBottom: 4 },
