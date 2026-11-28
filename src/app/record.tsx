@@ -14,11 +14,12 @@ export default function RecordScreen() {
   const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, directory: 'document', isMeteringEnabled: true });
   const status = useAudioRecorderState(recorder);
   const [busy, setBusy] = useState(false);
+  const [started, setStarted] = useState(false);
   const [paused, setPaused] = useState(false);
 
   // Start recording after the device grants microphone access.
   async function start() {
-    if (busy || status.isRecording) return;
+    if (busy || started) return;
     setBusy(true);
     try {
       const permission = await AudioModule.requestRecordingPermissionsAsync();
@@ -29,6 +30,7 @@ export default function RecordScreen() {
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
       recorder.record();
+      setStarted(true);
     } catch {
       Alert.alert('Recording failed', 'Please try again.');
     } finally {
@@ -38,11 +40,12 @@ export default function RecordScreen() {
 
   // Stop and store the new recording before opening its player.
   async function stop() {
-    if (busy || (!status.isRecording && !paused)) return;
+    if (busy || !started) return;
     setBusy(true);
     try {
       const durationMillis = status.durationMillis;
       await recorder.stop();
+      setStarted(false);
       setPaused(false);
       if (!recorder.uri || durationMillis <= 0) throw new Error('Empty recording');
       const createdAt = new Date().toISOString();
@@ -66,7 +69,7 @@ export default function RecordScreen() {
     if (paused) {
       recorder.record();
       setPaused(false);
-    } else if (status.isRecording) {
+    } else if (started) {
       recorder.pause();
       setPaused(true);
     }
@@ -74,7 +77,7 @@ export default function RecordScreen() {
 
   // Keep an active recording from being lost through the back button.
   function goBack() {
-    if (!status.isRecording && !paused) {
+    if (!started) {
       router.back();
       return;
     }
@@ -98,15 +101,15 @@ export default function RecordScreen() {
       <Stack.Screen options={{ gestureEnabled: false }} />
       <Text onPress={goBack} accessibilityRole="button" style={styles.back}>‹</Text>
       <Text style={styles.heading}>Recording</Text>
-      <Text style={styles.live}>{paused ? 'Paused' : status.isRecording ? '● Live' : 'Ready to record'}</Text>
+      <Text style={styles.live}>{paused ? 'Paused' : started ? '● Live' : 'Ready to record'}</Text>
       <Text style={styles.timer}>{formatTime(status.durationMillis)}</Text>
       <View style={styles.cassette}>
         <Cassette large />
         <SoundLevels metering={status.metering} />
       </View>
       <View style={styles.actions}>
-        {(status.isRecording || paused) && <JournalButton label={paused ? 'Resume' : 'Pause'} tone="sage" onPress={togglePause} disabled={busy} />}
-        <JournalButton label={status.isRecording || paused ? 'Stop and save' : 'Start recording'} onPress={status.isRecording || paused ? stop : start} disabled={busy} />
+        {started && <JournalButton label={paused ? 'Resume' : 'Pause'} tone="sage" onPress={togglePause} disabled={busy} />}
+        <JournalButton label={started ? 'Stop and save' : 'Start recording'} onPress={started ? stop : start} disabled={busy} />
       </View>
     </View>
   );
