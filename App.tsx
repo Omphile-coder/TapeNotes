@@ -134,7 +134,7 @@ export default function App() {
           <View style={styles.note}>
             <Text style={styles.noteTitle}>{item.name}</Text>
             <Text accessibilityLabel={`Recorded ${new Date(item.createdAt).toLocaleString()}, duration ${formatTime(item.durationMillis)}`}>{new Date(item.createdAt).toLocaleString()} · {formatTime(item.durationMillis)}</Text>
-            <Button title="Open recording" onPress={() => { setSelectedId(item.id); setEditing(false); }} />
+            <Button title="Open recording" accessibilityLabel={`Open ${item.name}`} onPress={() => { setSelectedId(item.id); setEditing(false); }} />
           </View>
         )}
       />
