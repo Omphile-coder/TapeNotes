@@ -89,7 +89,7 @@ function NotePlayer({ note, name, editing, setName, setEditing, setNote }: Playe
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 14, paddingBottom: insets.bottom + 20 }]}>
       <Text onPress={() => router.back()} accessibilityRole="button" style={styles.back}>‹</Text>
-      <Text style={styles.heading}>{note.name}</Text>
+      <Text style={styles.heading} numberOfLines={2} ellipsizeMode="tail">{note.name}</Text>
       <Text style={styles.date}>{new Date(note.createdAt).toLocaleString()}</Text>
       <View style={styles.cassette}><Cassette large /></View>
       <Pressable

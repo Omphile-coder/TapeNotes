@@ -56,7 +56,7 @@ export default function App() {
           <Pressable accessibilityRole="button" accessibilityLabel={`Open ${item.name}`} onPress={() => router.push({ pathname: '/note/[id]', params: { id: item.id } })} style={styles.note}>
             <Cassette color={['#C65B38', '#8B9874', '#DBA438'][notes.indexOf(item) % 3]} />
             <View style={styles.noteDetails}>
-              <Text style={styles.noteTitle}>{item.name}</Text>
+              <Text style={styles.noteTitle} numberOfLines={2} ellipsizeMode="tail">{item.name}</Text>
               <Text style={styles.meta}>{formatTime(item.durationMillis)} · {new Date(item.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</Text>
             </View>
             <Text style={styles.play}>▶</Text>
