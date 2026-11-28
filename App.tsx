@@ -3,6 +3,7 @@ import { Alert, Button, FlatList, StyleSheet, Text, TextInput, View } from 'reac
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { File } from 'expo-file-system';
 import Storage from 'expo-sqlite/kv-store';
+import Cassette from './src/components/Cassette';
 
 // Each note stores where its audio lives and the details shown in the list.
 type VoiceNote = { id: string; name: string; uri: string; createdAt: string; durationMillis: number };
@@ -132,9 +133,14 @@ export default function App() {
         ListEmptyComponent={<Text style={styles.empty}>{search ? 'No matching notes' : 'No recordings yet. Tap New recording to begin.'}</Text>}
         renderItem={({ item }) => (
           <View style={styles.note}>
-            <Text style={styles.noteTitle}>{item.name}</Text>
-            <Text accessibilityLabel={`Recorded ${new Date(item.createdAt).toLocaleString()}, duration ${formatTime(item.durationMillis)}`}>{new Date(item.createdAt).toLocaleString()} · {formatTime(item.durationMillis)}</Text>
-            <Button title="Open recording" accessibilityLabel={`Open ${item.name}`} onPress={() => { setSelectedId(item.id); setEditing(false); }} />
+            <View style={styles.noteRow}>
+              <Cassette color={['#C65B38', '#8B9874', '#DBA438'][notes.indexOf(item) % 3]} />
+              <View style={styles.noteDetails}>
+                <Text style={styles.noteTitle}>{item.name}</Text>
+                <Text accessibilityLabel={`Recorded ${new Date(item.createdAt).toLocaleString()}, duration ${formatTime(item.durationMillis)}`}>{formatTime(item.durationMillis)} · {new Date(item.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</Text>
+              </View>
+              <Button title="Play" accessibilityLabel={`Open ${item.name}`} onPress={() => { setSelectedId(item.id); setEditing(false); }} />
+            </View>
           </View>
         )}
       />
@@ -196,6 +202,8 @@ const styles = StyleSheet.create({
   input: { backgroundColor: '#FFF', borderRadius: 8, padding: 12, marginVertical: 10, fontSize: 16 },
   empty: { textAlign: 'center', marginTop: 30, color: '#666' },
   note: { backgroundColor: '#FFF', borderRadius: 8, padding: 14, marginBottom: 10 },
+  noteRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  noteDetails: { flex: 1 },
   noteTitle: { fontSize: 18, fontWeight: '600', marginBottom: 4 },
   timer: { fontSize: 36, textAlign: 'center', color: '#B64F2E', fontWeight: '700' },
 });
