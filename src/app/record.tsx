@@ -58,9 +58,21 @@ export default function RecordScreen() {
     }
   }
 
+  // Keep an active recording from being lost through the back button.
+  function goBack() {
+    if (!status.isRecording) {
+      router.back();
+      return;
+    }
+    Alert.alert('Recording in progress', 'Save this recording before leaving.', [
+      { text: 'Keep recording', style: 'cancel' },
+      { text: 'Stop and save', onPress: stop },
+    ]);
+  }
+
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 14, paddingBottom: insets.bottom + 20 }]}>
-      <Text onPress={() => router.back()} accessibilityRole="button" style={styles.back}>‹</Text>
+      <Text onPress={goBack} accessibilityRole="button" style={styles.back}>‹</Text>
       <Text style={styles.heading}>Recording</Text>
       <Text style={styles.live}>{status.isRecording ? '● Live' : 'Ready to record'}</Text>
       <Text style={styles.timer}>{formatTime(status.durationMillis)}</Text>
